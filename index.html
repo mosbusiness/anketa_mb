@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>МосБизнес — Анкета по функциям в разработке</title>
+<style>
+  :root{
+    --bg:#F2F3F5; --card:#FFFFFF; --ink:#111827; --muted:#6B7280;
+    --accent:#2B7FFF; --accent-soft:#EAF1FF; --border:#E5E7EB; --ok:#1FA463;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+    overflow:hidden; height:100vh; height:100dvh;
+  }
+  /* ---------- progress ---------- */
+  #progress{position:fixed; top:0; left:0; right:0; height:4px; background:var(--border); z-index:50}
+  #progressFill{height:100%; width:0; background:var(--accent); transition:width .35s ease}
+  /* ---------- stage & slides ---------- */
+  #stage{position:relative; width:100%; height:100vh; height:100dvh; overflow:hidden}
+  .slide{
+    position:absolute; inset:0;
+    overflow-y:auto; overflow-x:hidden;
+    padding:56px 24px 120px;
+    transform:translateX(100%); opacity:0;
+    transition:transform .38s cubic-bezier(.32,.72,.28,1), opacity .38s ease;
+    pointer-events:none;
+  }
+  .slide.active{transform:translateX(0); opacity:1; pointer-events:auto}
+  .slide.left{transform:translateX(-100%); opacity:0}
+  .slide-inner{max-width:720px; margin:0 auto}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:18px; padding:28px;
+  }
+  /* ---------- intro ---------- */
+  .kicker{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-bottom:12px}
+  .slide h1{font-size:clamp(24px,4vw,34px); line-height:1.2; margin-bottom:16px; text-wrap:pretty}
+  .lead{color:var(--muted); font-size:16px; margin-bottom:24px}
+  .nav-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:20px}
+  .nav-chips button{
+    font:inherit; font-size:13px; font-weight:600; color:var(--ink);
+    background:var(--card); border:1px solid var(--border); border-radius:999px;
+    padding:8px 14px; cursor:pointer; transition:border-color .15s, color .15s;
+  }
+  .nav-chips button:hover{border-color:var(--accent); color:var(--accent)}
+  /* ---------- section head ---------- */
+  .section-head{display:flex; align-items:baseline; gap:12px; margin-bottom:16px}
+  .sec-num{
+    font-variant-numeric:tabular-nums; font-weight:700; color:var(--accent);
+    background:var(--accent-soft); border-radius:10px; padding:4px 12px; font-size:15px; white-space:nowrap;
+  }
+  .section-head h2{font-size:22px; text-wrap:pretty}
+  /* ---------- video ---------- */
+  .video-wrap{margin-bottom:20px}
+  .video-frame{
+    width:232px; max-width:100%; margin:0 auto; border-radius:16px; overflow:hidden;
+    border:1px solid var(--border); background:#000; box-shadow:0 8px 24px rgba(17,24,39,.10);
+  }
+  video{display:block; width:100%; aspect-ratio:9/16; background:#0B1220}
+  .video-meta{margin-top:10px; font-size:13px; color:var(--muted); text-align:center}
+  .video-meta b{color:var(--ink); font-weight:600}
+  .video-placeholder{
+    width:232px; max-width:100%; margin:0 auto; aspect-ratio:9/16; border-radius:16px;
+    border:1px dashed var(--border); display:flex; flex-direction:column; gap:8px;
+    align-items:center; justify-content:center; text-align:center; padding:20px;
+    color:var(--muted); font-size:13px; background:#FAFAFB;
+  }
+  /* ---------- questions ---------- */
+  .q{padding:18px 0; border-top:1px solid var(--border)}
+  .q:first-of-type{border-top:none; padding-top:4px}
+  .q-text{font-weight:600; font-size:15.5px; margin-bottom:12px; text-wrap:pretty}
+  .q-text .q-idx{color:var(--muted); font-weight:500; margin-right:8px}
+  .q-hint{font-size:12.5px; color:var(--muted); font-weight:400; margin-left:6px}
+  .opts{display:flex; flex-direction:column; gap:8px}
+  .opt{
+    display:flex; align-items:flex-start; gap:10px; padding:11px 14px;
+    border:1px solid var(--border); border-radius:12px; cursor:pointer;
+    font-size:14.5px; transition:border-color .12s, background .12s; user-select:none;
+    min-height:44px;
+  }
+  .opt:hover{border-color:#B9C6E8; background:#F8FAFF}
+  .opt.sel{border-color:var(--accent); background:var(--accent-soft)}
+  .opt input{flex:none}
+  .opt input[type=radio]{appearance:none; width:16px; height:16px; border:2px solid #C4CBD8; border-radius:50%; margin-top:3px; transition:all .12s}
+  .opt input[type=radio]:checked{border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 3px #fff}
+  .opt input[type=checkbox]{appearance:none; width:16px; height:16px; border:2px solid #C4CBD8; border-radius:5px; margin-top:3px; transition:all .12s; position:relative}
+  .opt input[type=checkbox]:checked{border-color:var(--accent); background:var(--accent)}
+  .opt input[type=checkbox]:checked::after{
+    content:""; position:absolute; left:4.5px; top:1px; width:4px; height:8px;
+    border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);
+  }
+  .opt .other-input{
+    flex:1; border:none; border-bottom:1px solid var(--border); background:transparent;
+    font:inherit; color:var(--ink); outline:none; padding:2px 4px; min-width:0;
+  }
+  .opt .other-input:focus{border-bottom-color:var(--accent)}
+  .opt.maxed{opacity:.45; pointer-events:none}
+  /* ---------- bottom nav ---------- */
+  #navbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    display:flex; align-items:center; justify-content:center; gap:16px;
+    padding:14px 24px calc(14px + env(safe-area-inset-bottom));
+    background:rgba(242,243,245,.92); backdrop-filter:blur(8px);
+    border-top:1px solid var(--border);
+  }
+  .nav-btn{
+    font:inherit; font-size:15px; font-weight:600; cursor:pointer; min-height:44px;
+    border-radius:12px; padding:12px 26px; border:1px solid var(--border);
+    background:var(--card); color:var(--ink); transition:all .15s;
+  }
+  .nav-btn:hover:not(:disabled){border-color:var(--accent); color:var(--accent)}
+  .nav-btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .nav-btn.primary:hover:not(:disabled){background:#1E6FEF; color:#fff}
+  .nav-btn:disabled{opacity:.35; cursor:default}
+  #counter{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:56px; text-align:center}
+  /* ---------- final slide ---------- */
+  .thanks{font-size:26px; font-weight:700; margin:8px 0 10px}
+  .final-note{color:var(--muted); font-size:15px; margin-bottom:28px}
+  .btn{
+    font:inherit; font-size:15px; font-weight:600; cursor:pointer; min-height:48px;
+    border-radius:12px; padding:14px 28px; transition:background .15s, transform .1s;
+  }
+  .btn-accent{background:var(--accent); color:#fff; border:none}
+  .btn-accent:hover{background:#1E6FEF}
+  .btn-ghost{background:var(--card); color:var(--ink); border:1px solid var(--border)}
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent)}
+  .btn-row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center}
+  .btn:active{transform:scale(.98)}
+  .answered-hint{font-size:13px; color:var(--muted); margin-top:18px}
+  #toast{
+    position:fixed; bottom:96px; left:50%; transform:translateX(-50%) translateY(80px);
+    background:var(--ink); color:#fff; padding:12px 22px; border-radius:12px; font-size:14px;
+    opacity:0; transition:all .3s ease; z-index:60; pointer-events:none; max-width:90vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){ .slide{transition:none!important} }
+</style>
+</head>
+<body>
+
+<div id="progress"><div id="progressFill"></div></div>
+<div id="stage"></div>
+
+<div id="navbar">
+  <button class="nav-btn" id="btnPrev">← Назад</button>
+  <span id="counter"></span>
+  <button class="nav-btn primary" id="btnNext">Далее →</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SURVEY_EMAIL = "lirril0ril@gmail.com";
+
+const DATA = [
+  {
+    title: "Общая информация", badge:"Общее", video: null,
+    questions: [
+      { t:"Ваша роль:", type:"single", other:true,
+        opts:["ИП","Руководитель компании","Бухгалтер","Юрист","Сотрудник"] },
+      { t:"Размер бизнеса:", type:"single",
+        opts:["Самозанятый","Микро (до 15 чел.)","Малый (16–100 чел.)","Средний (100+ чел.)","Крупный (250+ чел.)"] },
+      { t:"Как часто вы сейчас пользуетесь приложением «МосБизнес»?", type:"single",
+        opts:["Каждый день","Несколько раз в неделю","Раз в месяц","Реже","Ещё не пользовался(лась)"] },
+    ]
+  },
+  {
+    title: "Финансовые организации", badge:"1", video:"videos/Finansy_UI_demo.mp4",
+    questions: [
+      { t:"Насколько вам нужна возможность видеть остатки по счетам из разных банков в приложении «МосБизнес»?", type:"single",
+        opts:["Очень нужна","Скорее нужна","Скорее не нужна","Совсем не нужна"] },
+      { t:"В скольких банках у вашей компании открыты счета?", type:"single",
+        opts:["В одном","В двух–трёх","В четырёх и более"] },
+      { t:"Как вы сейчас узнаёте остатки на счетах?", type:"single", other:true,
+        opts:["Захожу в приложение или интернет-банк каждого банка по отдельности","Смотрю в учётной системе","Спрашиваю у бухгалтера или финансового директора","Не слежу за остатками регулярно"] },
+      { t:"Как часто вы бы смотрели остатки в «МосБизнес»?", type:"single",
+        opts:["Каждый день","Несколько раз в неделю","Раз в месяц","Реже","Не стал(а) бы пользоваться"] },
+      { t:"Если вы не готовы подключать банк — что вас останавливает?", type:"multi", hint:"можно выбрать несколько", other:true,
+        opts:["Опасения за безопасность данных","Не хочу показывать финансовые данные в приложении","Мне достаточно приложения банка","Нет доверия к стороннему сервису","Я готов(а) подключить банк"] },
+      { t:"Что ещё вы хотели бы видеть в этом блоке?", type:"multi", max:2, hint:"не более двух", other:true,
+        opts:["Выписки и последние операции","Поступления и списания за период","Ничего, достаточно остатков"] },
+    ]
+  },
+  {
+    title: "Вам доступно", badge:"2", video:"videos/Demo_Vam_dostupno.mp4",
+    questions: [
+      { t:"Насколько вам нужна такая подборка мер поддержки в приложении?", type:"single",
+        opts:["Очень нужна","Скорее нужна","Скорее не нужна","Совсем не нужна"] },
+      { t:"Насколько полезно видеть на главной общую сумму возможной поддержки?", type:"single",
+        opts:["Очень полезно","Скорее полезно","Скорее бесполезно","Совсем бесполезно"] },
+      { t:"Понятно ли деление мер по статусам: «Одобрено», «Требует уточнения», «Станет доступно»?", type:"single",
+        opts:["Очень полезно","Скорее полезно","Скорее бесполезно","Совсем бесполезно"] },
+      { t:"Если в списке будет мера со статусом «Одобрено», насколько вероятно, что вы подадите заявку прямо из приложения?", type:"single",
+        opts:["Очень вероятно","Скорее вероятно","Скорее маловероятно","Совсем невероятно"] },
+      { t:"Как вы сейчас узнаёте о мерах поддержки?", type:"single", other:true,
+        opts:["От бухгалтера или консультанта","На сайтах госорганов и mos.ru","Из рассылок, соцсетей и СМИ","От коллег и знакомых предпринимателей","Не узнаю"] },
+    ]
+  },
+  {
+    title: "Обязательные требования", badge:"3", video:"videos/Demo_Trebovania.mp4",
+    questions: [
+      { t:"Насколько вам нужен такой раздел в приложении?", type:"single",
+        opts:["Очень нужна","Скорее нужна","Скорее не нужна","Совсем не нужна"] },
+      { t:"Насколько сложно вам сейчас понять, какие требования применимы к вашему бизнесу и выполняются ли они?", type:"single",
+        opts:["Очень сложно","Скорее сложно","Скорее легко","Совсем не сложно"] },
+      { t:"Что в этом разделе было бы для вас самым полезным?", type:"multi", max:3, hint:"не более трёх", other:true,
+        opts:["Сводка: сколько требований соблюдается и сколько нет","Автоматическое определение применимых требований","Срок устранения и размер возможного штрафа по каждому нарушению","Кнопки действий прямо в карточке (продлить, подать уведомление, подтвердить)","Категория риска и дата ближайшей плановой проверки"] },
+      { t:"Сталкивались ли вы с предписаниями или штрафами из-за невыполнения требований?", type:"single",
+        opts:["Не было","Один раз","Несколько раз"] },
+      { t:"Как вы хотели бы узнавать о нарушениях и сроках устранения?", type:"single",
+        opts:["Push-уведомление в приложении","E-mail","SMS","Только при входе в раздел"] },
+    ]
+  },
+  {
+    title: "Интеграции", badge:"4", video:"videos/Demo_Integracii.mp4",
+    questions: [
+      { t:"Насколько вам нужна возможность подключать свои рабочие сервисы к приложению «МосБизнес»?", type:"single",
+        opts:["Очень нужна","Скорее нужна","Скорее не нужна","Совсем не нужна"] },
+      { t:"Какими из этих сервисов вы пользуетесь?", type:"multi", hint:"можно выбрать несколько", other:true,
+        opts:["1С:Предприятие","Битрикс24","Не пользуюсь такими сервисами"] },
+      { t:"Что вы ждёте от подключения?", type:"multi",
+        opts:["Автозаполнение заявлений и отчётных форм данными из моих систем","Подбор мер поддержки по реальным показателям бизнеса","Единая картина по финансам, складу и продажам на одном экране","Автоматическая проверка выполнения обязательных требований","Не вижу пользы"] },
+      { t:"Готовы ли вы подключить сервис к приложению?", type:"single",
+        opts:["Да","Да, но только при чётких гарантиях безопасности","Нет"] },
+      { t:"Что для вас важнее всего при подключении?", type:"single",
+        opts:["Простота подключения","Безопасность данных","Возможность в любой момент отключить","Широкий выбор доступных сервисов"] },
+    ]
+  },
+  {
+    title: "Сотрудники", badge:"5", video:"videos/Demo_Sotrudniki.mp4",
+    questions: [
+      { t:"Насколько вам нужна возможность давать доступ к кабинету другим сотрудникам?", type:"single",
+        opts:["Очень нужна","Скорее нужна","Скорее не нужна","Совсем не нужна"] },
+      { t:"Сколько человек в вашей компании должны иметь доступ к кабинету?", type:"single",
+        opts:["Только я","2–3 человека","4–10 человек","Более 10 человек"] },
+      { t:"Кому вы бы дали доступ?", type:"multi", hint:"можно выбрать несколько", other:true,
+        opts:["Бухгалтеру","Юристу","Финансовому директору или заместителю","Менеджеру или помощнику","Внешнему подрядчику (аутсорс-бухгалтер, консультант)","Никому"] },
+      { t:"Насколько полезна настройка прав отдельными переключателями (заявления, банковские счета, отчёты, управление командой)?", type:"single",
+        opts:["Очень полезна","Скорее полезна","Скорее избыточна","Не нужна"] },
+    ]
+  },
+];
+
+const stage = document.getElementById("stage");
+const slides = [];
+
+// ---------- slide 0: intro ----------
+{
+  const s = document.createElement("div");
+  s.className = "slide";
+  s.innerHTML = `
+    <div class="slide-inner">
+      <div class="kicker">МосБизнес · Анкета</div>
+      <h1>Анкета по функциям, которые появятся в приложении «МосБизнес»</h1>
+      <p class="lead">Уважаемый пользователь! В личном кабинете «МосБизнес» есть разделы, которые пока
+         находятся в разработке. Просим оценить, насколько они были бы полезны именно вам. Рядом с каждой
+         функцией — короткий видеоролик, который покажет, как она работает. Ваши ответы помогут выбрать,
+         какие функции запускать в первую очередь.</p>
+      <div class="nav-chips" id="chips"></div>
+      <div class="card" id="introCard" style="margin-top:24px"></div>
+    </div>`;
+  stage.appendChild(s);
+  slides.push(s);
+}
+
+// ---------- section slides ----------
+DATA.forEach((sec, si) => {
+  const isIntroSec = si === 0;   // "Общая информация" живёт на первом слайде
+  const s = document.createElement("div");
+  s.className = "slide";
+  const inner = document.createElement("div");
+  inner.className = "slide-inner";
+  const card = isIntroSec ? document.getElementById("introCard") : document.createElement("div");
+  if (!isIntroSec) card.className = "card";
+
+  card.innerHTML = `<div class="section-head"><span class="sec-num">${sec.badge}</span><h2>${sec.title}</h2></div>`;
+
+  if (sec.video) {
+    const vw = document.createElement("div");
+    vw.className = "video-wrap";
+    vw.innerHTML = `
+      <div class="video-frame"><video controls playsinline preload="metadata" src="${sec.video}"></video></div>
+      <div class="video-meta"><b>Демо-ролик</b> · как будет работать функция</div>`;
+    card.appendChild(vw);
+  } else if (sec.placeholder) {
+    const vw = document.createElement("div");
+    vw.className = "video-wrap";
+    vw.innerHTML = `<div class="video-placeholder"><div style="font-size:26px">▶</div><div>Демо-ролик<br>будет добавлен позже</div></div>`;
+    card.appendChild(vw);
+  }
+
+  sec.questions.forEach((q, qi) => {
+    const qEl = document.createElement("div");
+    qEl.className = "q";
+    qEl.dataset.s = si; qEl.dataset.q = qi;
+
+    const qt = document.createElement("div");
+    qt.className = "q-text";
+    qt.innerHTML = `<span class="q-idx">${qi + 1}.</span>${q.t}` +
+      (q.hint ? `<span class="q-hint">(${q.hint})</span>` : "");
+    qEl.appendChild(qt);
+
+    const optsEl = document.createElement("div");
+    optsEl.className = "opts";
+    const inputType = q.type === "single" ? "radio" : "checkbox";
+    const name = `q-${si}-${qi}`;
+
+    (q.other ? [...q.opts, "__other__"] : q.opts).forEach(opt => {
+      const isOther = opt === "__other__";
+      const lab = document.createElement("label");
+      lab.className = "opt";
+      const input = document.createElement("input");
+      input.type = inputType;
+      input.name = name;
+      input.value = isOther ? "" : opt;
+      lab.appendChild(input);
+      if (isOther) {
+        const span = document.createElement("span");
+        span.textContent = "Другое: ";
+        span.style.flex = "none";
+        const ti = document.createElement("input");
+        ti.type = "text";
+        ti.className = "other-input";
+        ti.placeholder = "________";
+        ti.addEventListener("focus", () => { if (!input.checked) { input.checked = true; onChange(qEl, q); } });
+        ti.addEventListener("input", () => { input.value = "Другое: " + ti.value; onChange(qEl, q); });
+        lab.appendChild(span);
+        lab.appendChild(ti);
+      } else {
+        const span = document.createElement("span");
+        span.textContent = opt;
+        lab.appendChild(span);
+      }
+      input.addEventListener("change", () => onChange(qEl, q));
+      optsEl.appendChild(lab);
+    });
+    qEl.appendChild(optsEl);
+    card.appendChild(qEl);
+  });
+
+  if (isIntroSec) return;
+  inner.appendChild(card);
+  s.appendChild(inner);
+  stage.appendChild(s);
+  slides.push(s);
+});
+
+// ---------- final slide ----------
+{
+  const s = document.createElement("div");
+  s.className = "slide";
+  s.innerHTML = `
+    <div class="slide-inner">
+      <div class="card" style="text-align:center; padding:48px 28px">
+        <div class="thanks">Спасибо за обратную связь!</div>
+        <p class="final-note">Отправьте ответы — это займёт меньше минуты.</p>
+        <div class="btn-row">
+          <button class="btn btn-accent" id="sendBtn">Отправить результаты</button>
+          <button class="btn btn-ghost" id="copyBtn">Скопировать ответы</button>
+        </div>
+        <div class="answered-hint" id="answeredHint"></div>
+      </div>
+    </div>`;
+  stage.appendChild(s);
+  slides.push(s);
+}
+
+// ---------- nav chips on intro ----------
+{
+  const chips = document.getElementById("chips");
+  DATA.forEach((sec, si) => {
+    if (si === 0) return;
+    const b = document.createElement("button");
+    b.textContent = sec.title;
+    b.addEventListener("click", () => goTo(si));
+    chips.appendChild(b);
+  });
+}
+
+// ---------- navigation ----------
+let cur = 0;
+const btnPrev = document.getElementById("btnPrev");
+const btnNext = document.getElementById("btnNext");
+const counter = document.getElementById("counter");
+
+function goTo(n) {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, i) => {
+    s.classList.remove("active", "left");
+    if (i < n) s.classList.add("left");
+    if (i === n) s.classList.add("active");
+  });
+  cur = n;
+  slides[cur].scrollTop = 0;
+  updateNav();
+}
+
+function updateNav() {
+  btnPrev.disabled = cur === 0;
+  btnNext.disabled = cur === slides.length - 1;
+  btnNext.textContent = cur === slides.length - 2 ? "Завершить →" : "Далее →";
+  counter.textContent = (cur + 1) + " / " + slides.length;
+  document.getElementById("progressFill").style.width =
+    Math.round(100 * (cur + 1) / slides.length) + "%";
+  if (cur === slides.length - 1) updateAnsweredHint();
+  document.querySelectorAll("video").forEach(v => {
+    if (!v.closest(".slide").classList.contains("active")) v.pause();
+  });
+}
+
+btnPrev.addEventListener("click", () => goTo(cur - 1));
+btnNext.addEventListener("click", () => goTo(cur + 1));
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
+  if (e.key === "ArrowRight") goTo(cur + 1);
+  if (e.key === "ArrowLeft") goTo(cur - 1);
+});
+let touchX = null;
+stage.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, {passive:true});
+stage.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 60) goTo(cur + (dx < 0 ? 1 : -1));
+  touchX = null;
+}, {passive:true});
+
+// ---------- answers ----------
+function onChange(qEl, q) {
+  const inputs = qEl.querySelectorAll("input[type=radio], input[type=checkbox]");
+  inputs.forEach(i => i.closest(".opt").classList.toggle("sel", i.checked));
+  if (q.type === "multi" && q.max) {
+    const checked = [...inputs].filter(i => i.checked);
+    inputs.forEach(i => {
+      if (!i.checked) i.closest(".opt").classList.toggle("maxed", checked.length >= q.max);
+    });
+  }
+  updateAnsweredHint();
+}
+
+function totalQuestions() { return DATA.reduce((n, s) => n + s.questions.length, 0); }
+function answeredCount() {
+  let n = 0;
+  document.querySelectorAll(".q").forEach(qEl => {
+    if (qEl.querySelectorAll("input:checked").length > 0) n++;
+  });
+  return n;
+}
+function updateAnsweredHint() {
+  const el = document.getElementById("answeredHint");
+  if (el) el.textContent = "Отвечено на " + answeredCount() + " из " + totalQuestions() + " вопросов";
+}
+
+function buildAnswersText() {
+  const lines = ["АНКЕТА «МосБизнес» — ответы", ""];
+  DATA.forEach((sec, si) => {
+    lines.push(sec.title.toUpperCase());
+    sec.questions.forEach((q, qi) => {
+      const qEl = document.querySelector(`.q[data-s="${si}"][data-q="${qi}"]`);
+      const vals = [...qEl.querySelectorAll("input:checked")].map(i => i.value || "Другое");
+      lines.push(`${qi + 1}. ${q.t} — ${vals.length ? vals.join("; ") : "—"}`);
+    });
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+document.getElementById("copyBtn").addEventListener("click", () => {
+  navigator.clipboard.writeText(buildAnswersText())
+    .then(() => showToast("Ответы скопированы в буфер обмена"))
+    .catch(() => showToast("Не удалось скопировать — выделите текст вручную"));
+});
+
+document.getElementById("sendBtn").addEventListener("click", () => {
+  navigator.clipboard.writeText(buildAnswersText()).catch(() => {});
+  const subject = encodeURIComponent("Анкета «МосБизнес» — ответы");
+  const body = encodeURIComponent(
+    "Добрый день!\n\nОтветы на анкету уже скопированы в буфер обмена — вставьте их сюда (Ctrl+V):\n\n");
+  window.location.href = `mailto:${SURVEY_EMAIL}?subject=${subject}&body=${body}`;
+  showToast("Ответы скопированы — вставьте их в письмо (Ctrl+V)");
+});
+
+goTo(0);
+</script>
+</body>
+</html>
